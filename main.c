@@ -7,6 +7,7 @@
 #include <sys/ioctl.h>
 
 #define CTRL_KEY(k) (k & 0x1F)
+#define SCREEN_ROWS(k) (k - 1)
 #define UP_ARROW 1
 #define DOWN_ARROW 2
 #define LEFT_ARROW 3
@@ -269,6 +270,7 @@ int main()
     hs.length = filesize;
     hs.rowIndex = 0;
     //double lineCount = ceil(filesize / 16.0);
+    int total_rows = SCREEN_ROWS(ws.ws_row);
     
     
     while(1)
@@ -284,7 +286,7 @@ int main()
         long total_bytes = filesize;
         RefreshScreen();
 
-        for (size_t i = ed.rowoffset; i < (ws.ws_row + ed.rowoffset - 1); i++)
+        for (size_t i = ed.rowoffset; i < (ed.rowoffset + SCREEN_ROWS(ws.ws_row)); i++)
         {
             PrintOffset(ed.offset);
             int bytesRead = PrintHex(buffer, hs.mask, &ed.offset, &total_bytes);
@@ -302,16 +304,18 @@ int main()
             break;
         case UP_ARROW:
             HighlightByte(&hs, UP_ARROW);
-            if(ed.offset - 16 < 0 && hs.rowIndex == ed.rowoffset){
+            if(hs.rowIndex != 0 && hs.rowIndex == ed.rowoffset){
                 MoveDown(&ed.offset);
                 ed.rowoffset--;
+                ws.ws_row--;
             }
             break;
         case DOWN_ARROW:
             HighlightByte(&hs, DOWN_ARROW);
-            if(hs.rowIndex == (ws.ws_row - 1)){
+            if(hs.rowIndex == (SCREEN_ROWS(ws.ws_row) - 2)){
                 MoveUp(&ed.offset);
                 ed.rowoffset++;
+                ws.ws_row++;
             }
             break;
         case RIGHT_ARROW:
