@@ -4,6 +4,7 @@
 #include <math.h>
 #include <termios.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
 
 #define CTRL_KEY(k) (k & 0x1F)
 #define UP_ARROW 1
@@ -11,14 +12,22 @@
 #define LEFT_ARROW 3
 #define RIGHT_ARROW 4
 
+struct Editor{
+    size_t offset;
+    int rowoffset;
+};
+
 struct HighlightState{
     unsigned char * mask;
-    long lenght;
+    long length;
     int index;
+    int rowIndex;
 };
 
 struct termios original;
 struct HighlightState hs;
+struct Editor ed;
+struct winsize ws;
 
 void die(char * s)
 {
@@ -26,9 +35,14 @@ void die(char * s)
     exit(1);
 }
 
+int CalcHRowIndex(struct HighlightState * hs)
+{
+    return ceil(hs->index / 16) - 1;
+}
+
 void UpdateHIndex(struct HighlightState * hs)
 {
-    for (int i = 0; i < hs->lenght; i++)
+    for (int i = 0; i < hs->length; i++)
     {
         if(hs->mask[i] == '1'){
             hs->index = i;
@@ -45,7 +59,7 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
 
     if(arrowKey == RIGHT_ARROW)
     {
-        if(hs->index + 1 < hs->lenght){
+        if(hs->index + 1 < hs->length){
             hs->mask[hs->index + 1] = '1';
             hs->mask[hs->index] = '0';    
         }
@@ -59,7 +73,7 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
     }
     if(arrowKey == DOWN_ARROW)
     {
-        if(hs->index + 16 < hs->lenght){
+        if(hs->index + 16 < hs->length){
             hs->mask[hs->index + 16] = '1';
             hs->mask[hs->index] = '0'; 
         }
@@ -71,6 +85,18 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
             hs->mask[hs->index] = '0'; 
         }
     }
+
+    hs->rowIndex = CalcHRowIndex(hs);
+}
+
+void MoveUp(size_t * offset)
+{
+    *offset += 16;
+}
+
+void MoveDown(size_t * offset)
+{
+    *offset -= 16;
 }
 
 char editorReadKey()
@@ -87,7 +113,7 @@ char editorReadKey()
     return c;
 }
 
-int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
+int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer, size_t * offset)
 {
     char c = editorReadKey();
     char seq[2];
@@ -104,16 +130,16 @@ int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
                 die("ESC read error");
             }
             else if(seq[0] == '[' && seq[1] == 'A'){
-                HighlightByte(hs, UP_ARROW);
+                return UP_ARROW;
             }
             else if(seq[0] == '[' && seq[1] == 'B'){
-                HighlightByte(hs, DOWN_ARROW);
+                return DOWN_ARROW;
             }
             else if(seq[0] == '[' && seq[1] == 'C'){
-                HighlightByte(hs, RIGHT_ARROW);
+                return RIGHT_ARROW;
             }
             else if(seq[0] == '[' && seq[1] == 'D'){
-                HighlightByte(hs, LEFT_ARROW);
+                return LEFT_ARROW;
             }
             break;
         default:
@@ -122,7 +148,10 @@ int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
             buffer[hs->index] = c;
             break;
     }
+
+    return -1;
 }
+
 
 void disableRawMode(void)
 {
@@ -195,8 +224,7 @@ void PrintASCII(unsigned char * buffer, size_t start, int bytesRead)
         else
             printf(".");
     }
-
-    printf("\r\n");  
+    printf("\r\n");
 }
 
 int main()
@@ -205,6 +233,8 @@ int main()
 
     char * filepath = "/home/joshua/dev/Hex-Editor/test.txt";
     FILE * file = fopen(filepath, "rb");
+
+    ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws);
 
     if(file == NULL){
         perror("Error Opening File\n");
@@ -234,9 +264,11 @@ int main()
 
     fread(buffer, sizeof(char), filesize, file);
 
-    size_t offset = 0;
-    hs.lenght = filesize;
-    double lineCount = ceil(filesize / 16.0);
+    ed.offset = 0;
+    ed.rowoffset = 0;
+    hs.length = filesize;
+    hs.rowIndex = 0;
+    //double lineCount = ceil(filesize / 16.0);
     
     
     while(1)
@@ -252,20 +284,41 @@ int main()
         long total_bytes = filesize;
         RefreshScreen();
 
-        for (size_t i = 0; i < lineCount; i++)
+        for (size_t i = ed.rowoffset; i < (ws.ws_row + ed.rowoffset - 1); i++)
         {
-        PrintOffset(offset);
-        int bytesRead = PrintHex(buffer, hs.mask, &offset, &total_bytes);
-        PrintASCII(buffer, offset, bytesRead);
+            PrintOffset(ed.offset);
+            int bytesRead = PrintHex(buffer, hs.mask, &ed.offset, &total_bytes);
+            PrintASCII(buffer, ed.offset, bytesRead);
+            
         }
-
-        offset = 0;
-        int key = editorProcessKeyPress(&hs, buffer);
+        
+        ed.offset = 0;
+        int key = editorProcessKeyPress(&hs, buffer, &ed.offset);
 
         switch (key)
         {
         case CTRL_KEY('s'):
         fwrite(buffer, filesize, sizeof(char), ofile);
+            break;
+        case UP_ARROW:
+            HighlightByte(&hs, UP_ARROW);
+            if(ed.offset - 16 < 0 && hs.rowIndex == ed.rowoffset){
+                MoveDown(&ed.offset);
+                ed.rowoffset--;
+            }
+            break;
+        case DOWN_ARROW:
+            HighlightByte(&hs, DOWN_ARROW);
+            if(hs.rowIndex == (ws.ws_row - 1)){
+                MoveUp(&ed.offset);
+                ed.rowoffset++;
+            }
+            break;
+        case RIGHT_ARROW:
+            HighlightByte(&hs, RIGHT_ARROW);
+            break;
+        case LEFT_ARROW:
+            HighlightByte(&hs, LEFT_ARROW);
             break;
         default:
             break;
