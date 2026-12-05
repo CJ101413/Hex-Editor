@@ -7,7 +7,6 @@
 #include <sys/ioctl.h>
 
 #define CTRL_KEY(k) (k & 0x1F)
-#define SCREEN_ROWS(k) (k - 1)
 #define UP_ARROW 1
 #define DOWN_ARROW 2
 #define LEFT_ARROW 3
@@ -15,6 +14,7 @@
 
 struct Editor{
     size_t offset;
+    int viewport;
     int rowoffset;
 };
 
@@ -38,7 +38,7 @@ void die(char * s)
 
 int CalcHRowIndex(struct HighlightState * hs)
 {
-    return ceil(hs->index / 16) - 1;
+    return ceil(hs->index / 16);
 }
 
 void UpdateHIndex(struct HighlightState * hs)
@@ -77,6 +77,7 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
         if(hs->index + 16 < hs->length){
             hs->mask[hs->index + 16] = '1';
             hs->mask[hs->index] = '0'; 
+            hs->rowIndex++;
         }
     }
     if(arrowKey == UP_ARROW)
@@ -84,10 +85,11 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
         if(hs->index - 16 >= 0){
             hs->mask[hs->index - 16] = '1';
             hs->mask[hs->index] = '0'; 
+            hs->rowIndex--;
         }
     }
 
-    hs->rowIndex = CalcHRowIndex(hs);
+    //hs->rowIndex = CalcHRowIndex(hs);
 }
 
 void MoveUp(size_t * offset)
@@ -225,7 +227,22 @@ void PrintASCII(unsigned char * buffer, size_t start, int bytesRead)
         else
             printf(".");
     }
-    printf("\r\n");
+    
+}
+
+void DrawScreen(unsigned char * buffer, struct Editor * ed, struct HighlightState * hs, long total_bytes)
+{
+    for (size_t i = 0; i < ed->viewport; i++)
+    {
+        PrintOffset(ed->offset);
+        int bytesRead = PrintHex(buffer, hs->mask, &ed->offset, &total_bytes);
+        PrintASCII(buffer, ed->offset, bytesRead);
+
+        if(i < (ed->viewport - 1))
+            printf("\r\n");
+        else
+            fflush(stdout);
+    }
 }
 
 int main()
@@ -267,34 +284,24 @@ int main()
 
     ed.offset = 0;
     ed.rowoffset = 0;
+    ed.viewport = ws.ws_row;
     hs.length = filesize;
     hs.rowIndex = 0;
-    //double lineCount = ceil(filesize / 16.0);
-    int total_rows = SCREEN_ROWS(ws.ws_row);
-    
     
     while(1)
     {
-         FILE * ofile = fopen(filepath, "rb+");
-
+        FILE * ofile = fopen(filepath, "rb+");
         if(file == NULL){
             perror("Error Opening File\n");
             return 1;
         }
 
 
-        long total_bytes = filesize;
         RefreshScreen();
+        DrawScreen(buffer, &ed, &hs, filesize);
 
-        for (size_t i = ed.rowoffset; i < (ed.rowoffset + SCREEN_ROWS(ws.ws_row)); i++)
-        {
-            PrintOffset(ed.offset);
-            int bytesRead = PrintHex(buffer, hs.mask, &ed.offset, &total_bytes);
-            PrintASCII(buffer, ed.offset, bytesRead);
-            
-        }
-        
         ed.offset = 0;
+        
         int key = editorProcessKeyPress(&hs, buffer, &ed.offset);
 
         switch (key)
@@ -303,20 +310,20 @@ int main()
         fwrite(buffer, filesize, sizeof(char), ofile);
             break;
         case UP_ARROW:
-            HighlightByte(&hs, UP_ARROW);
             if(hs.rowIndex != 0 && hs.rowIndex == ed.rowoffset){
                 MoveDown(&ed.offset);
                 ed.rowoffset--;
-                ws.ws_row--;
+                ed.viewport--;
             }
+            HighlightByte(&hs, UP_ARROW);
             break;
         case DOWN_ARROW:
-            HighlightByte(&hs, DOWN_ARROW);
-            if(hs.rowIndex == (SCREEN_ROWS(ws.ws_row) - 2)){
+            if(hs.rowIndex == ed.viewport){
                 MoveUp(&ed.offset);
                 ed.rowoffset++;
-                ws.ws_row++;
+                ed.viewport++;
             }
+            HighlightByte(&hs, DOWN_ARROW);
             break;
         case RIGHT_ARROW:
             HighlightByte(&hs, RIGHT_ARROW);
