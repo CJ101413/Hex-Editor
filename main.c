@@ -15,6 +15,8 @@
 struct Editor{
     size_t offset;
     int viewport;
+    int viewport_offset;
+    int screen_row;
     int rowoffset;
 };
 
@@ -34,11 +36,6 @@ void die(char * s)
 {
     perror(s);
     exit(1);
-}
-
-int CalcHRowIndex(struct HighlightState * hs)
-{
-    return ceil(hs->index / 16);
 }
 
 void UpdateHIndex(struct HighlightState * hs)
@@ -88,8 +85,6 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
             hs->rowIndex--;
         }
     }
-
-    //hs->rowIndex = CalcHRowIndex(hs);
 }
 
 void MoveUp(size_t * offset)
