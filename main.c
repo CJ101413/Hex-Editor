@@ -13,11 +13,13 @@
 #define RIGHT_ARROW 4
 
 struct Editor{
-    size_t offset;
+    
     int viewport;
     int viewport_offset;
-    int screen_row;
+    int columnoffset;
     int rowoffset;
+    int lineCount;
+    size_t offset;
 };
 
 struct HighlightState{
@@ -47,6 +49,11 @@ void UpdateHIndex(struct HighlightState * hs)
             break;
         }
     }
+}
+
+void UpdateCursorScreenRow(struct  Editor * ed, struct HighlightState * hs)
+{
+    ed->viewport_offset = ((hs->index - ed->columnoffset) / 16) - (ed->rowoffset / 16);
 }
 
 void HighlightByte(struct HighlightState * hs, int arrowKey)
@@ -87,16 +94,6 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
     }
 }
 
-void MoveUp(size_t * offset)
-{
-    *offset += 16;
-}
-
-void MoveDown(size_t * offset)
-{
-    *offset -= 16;
-}
-
 char editorReadKey()
 {
     int nread;
@@ -111,7 +108,7 @@ char editorReadKey()
     return c;
 }
 
-int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer, size_t * offset)
+int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
 {
     char c = editorReadKey();
     char seq[2];
@@ -149,7 +146,6 @@ int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer, si
 
     return -1;
 }
-
 
 void disableRawMode(void)
 {
@@ -227,16 +223,16 @@ void PrintASCII(unsigned char * buffer, size_t start, int bytesRead)
 
 void DrawScreen(unsigned char * buffer, struct Editor * ed, struct HighlightState * hs, long total_bytes)
 {
-    for (size_t i = 0; i < ed->viewport; i++)
+    for (int i = 0; i < ed->viewport && i != ed->lineCount; i++)
     {
         PrintOffset(ed->offset);
         int bytesRead = PrintHex(buffer, hs->mask, &ed->offset, &total_bytes);
         PrintASCII(buffer, ed->offset, bytesRead);
 
-        if(i < (ed->viewport - 1))
-            printf("\r\n");
-        else
+        if(i + 1 == ed->viewport)
             fflush(stdout);
+        else
+            printf("\r\n");
     }
 }
 
@@ -278,7 +274,9 @@ int main()
     fread(buffer, sizeof(char), filesize, file);
 
     ed.offset = 0;
+    ed.lineCount = ceil(filesize / 16);
     ed.rowoffset = 0;
+    ed.columnoffset = 0;
     ed.viewport = ws.ws_row;
     hs.length = filesize;
     hs.rowIndex = 0;
@@ -291,13 +289,14 @@ int main()
             return 1;
         }
 
+        ed.offset = ed.rowoffset;
 
         RefreshScreen();
         DrawScreen(buffer, &ed, &hs, filesize);
 
         ed.offset = 0;
         
-        int key = editorProcessKeyPress(&hs, buffer, &ed.offset);
+        int key = editorProcessKeyPress(&hs, buffer);
 
         switch (key)
         {
@@ -305,26 +304,34 @@ int main()
         fwrite(buffer, filesize, sizeof(char), ofile);
             break;
         case UP_ARROW:
-            if(hs.rowIndex != 0 && hs.rowIndex == ed.rowoffset){
-                MoveDown(&ed.offset);
-                ed.rowoffset--;
-                ed.viewport--;
-            }
             HighlightByte(&hs, UP_ARROW);
+            UpdateCursorScreenRow(&ed, &hs);
+            if(ed.viewport_offset == 0 && ed.rowoffset != 0)
+            {
+                ed.rowoffset -= 16;
+            }
             break;
         case DOWN_ARROW:
-            if(hs.rowIndex == ed.viewport){
-                MoveUp(&ed.offset);
-                ed.rowoffset++;
-                ed.viewport++;
-            }
             HighlightByte(&hs, DOWN_ARROW);
+            UpdateCursorScreenRow(&ed, &hs);
+            if(ed.viewport_offset == (ed.viewport - 1))
+            {
+                ed.rowoffset += 16;
+            }
             break;
         case RIGHT_ARROW:
-            HighlightByte(&hs, RIGHT_ARROW);
+            if(ed.columnoffset != 15)
+            {
+                HighlightByte(&hs, RIGHT_ARROW);
+                ed.columnoffset++;
+            }
             break;
         case LEFT_ARROW:
-            HighlightByte(&hs, LEFT_ARROW);
+            if(ed.columnoffset != 0)
+            {
+                HighlightByte(&hs, LEFT_ARROW);
+                ed.columnoffset--;
+            }
             break;
         default:
             break;
