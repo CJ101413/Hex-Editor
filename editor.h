@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 
 struct Editor{
     
@@ -14,3 +16,13 @@ struct ByteRow{
     size_t byteCount;
     size_t byteStart;
 };
+
+unsigned char * InitializeBuffer(long filesize);
+
+unsigned int * InitializeOffsets(long filesize);
+
+struct ByteRow * InitializeByteRows(long filesize);
+
+void FillOffsets(unsigned int * offsets, long filesize);
+
+void FillByteRows(struct ByteRow * byteRows, long filesize);

@@ -40,7 +40,7 @@ char editorReadKey()
     return c;
 }
 
-int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
+int editorProcessKeyPress()
 {
     char c = editorReadKey();
     char seq[2];
@@ -70,9 +70,6 @@ int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
             }
             break;
         default:
-            // UpdateHIndex(hs);
-
-            // buffer[hs->index] = c;
             break;
     }
 

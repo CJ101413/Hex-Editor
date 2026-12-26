@@ -8,3 +8,15 @@
 #define DOWN_ARROW 2
 #define LEFT_ARROW 3
 #define RIGHT_ARROW 4
+
+void enableRawMode(void);
+
+void disableRawMode(void);
+
+char editorReadKey();
+
+int editorProcessKeyPress();
+
+void RefreshScreen();
+
+void die(char * s);
