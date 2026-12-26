@@ -6,21 +6,9 @@
 #include <unistd.h>
 #include <sys/ioctl.h>
 
-#define CTRL_KEY(k) (k & 0x1F)
-#define UP_ARROW 1
-#define DOWN_ARROW 2
-#define LEFT_ARROW 3
-#define RIGHT_ARROW 4
+#include "editor.h"
+#include "terminal.h"
 
-struct Editor{
-    
-    int viewport;
-    int viewport_offset;
-    int columnoffset;
-    int rowoffset;
-    int lineCount;
-    size_t offset;
-};
 
 struct HighlightState{
     unsigned char * mask;
@@ -29,16 +17,12 @@ struct HighlightState{
     int rowIndex;
 };
 
-struct termios original;
+
 struct HighlightState hs;
 struct Editor ed;
 struct winsize ws;
 
-void die(char * s)
-{
-    perror(s);
-    exit(1);
-}
+
 
 void UpdateHIndex(struct HighlightState * hs)
 {
@@ -94,86 +78,7 @@ void HighlightByte(struct HighlightState * hs, int arrowKey)
     }
 }
 
-char editorReadKey()
-{
-    int nread;
-    char c;
-    while((nread = read(STDIN_FILENO, &c, 1)) != 1)
-    {
-        if(nread == -1){
-            die("Read Error");
-        }
-    }
 
-    return c;
-}
-
-int editorProcessKeyPress(struct HighlightState * hs, unsigned char * buffer)
-{
-    char c = editorReadKey();
-    char seq[2];
-
-    switch (c)
-    {
-        case CTRL_KEY('q'):
-            exit(0);
-            break;
-        case CTRL_KEY('s'):
-            return CTRL_KEY('s');
-        case 0x1B:
-            if(read(STDIN_FILENO, &seq[0], 1) != 1 || read(STDIN_FILENO, &seq[1], 1) != 1){
-                die("ESC read error");
-            }
-            else if(seq[0] == '[' && seq[1] == 'A'){
-                return UP_ARROW;
-            }
-            else if(seq[0] == '[' && seq[1] == 'B'){
-                return DOWN_ARROW;
-            }
-            else if(seq[0] == '[' && seq[1] == 'C'){
-                return RIGHT_ARROW;
-            }
-            else if(seq[0] == '[' && seq[1] == 'D'){
-                return LEFT_ARROW;
-            }
-            break;
-        default:
-            UpdateHIndex(hs);
-
-            buffer[hs->index] = c;
-            break;
-    }
-
-    return -1;
-}
-
-void disableRawMode(void)
-{
-    tcsetattr(STDIN_FILENO, TCSANOW, &original);
-}
-
-void enableRawMode(void)
-{
-    tcgetattr(STDIN_FILENO, &original);
-    atexit(disableRawMode);
-
-    struct termios raw = original;
-
-    raw.c_iflag &= ~(BRKINT | ICRNL | INPCK | ISTRIP | IXON);
-    raw.c_oflag &= ~(OPOST);
-    raw.c_cflag |= (CS8);
-    raw.c_lflag &= ~(ECHO | ICANON | IEXTEN | ISIG);
-
-    raw.c_cc[VMIN] = 0;
-    raw.c_cc[VTIME] = 1;
-
-    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
-}
-
-void RefreshScreen()
-{
-    printf("\033[2J\033[3J\033[H");
-}
 
 void PrintOffset(size_t offset)
 {
