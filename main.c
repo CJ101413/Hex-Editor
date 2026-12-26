@@ -274,7 +274,7 @@ int main()
     fread(buffer, sizeof(char), filesize, file);
 
     ed.offset = 0;
-    ed.lineCount = ceil(filesize / 16);
+    ed.lineCount = ceil(filesize / 16.0);
     ed.rowoffset = 0;
     ed.columnoffset = 0;
     ed.viewport = ws.ws_row;
@@ -296,6 +296,7 @@ int main()
 
         ed.offset = 0;
         
+        printf("Line Count: %d\n", ed.lineCount);
         int key = editorProcessKeyPress(&hs, buffer);
 
         switch (key)
