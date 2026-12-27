@@ -1,5 +1,18 @@
 #include "editor.h"
 
+struct winsize ws;
+
+int GetTotalRows()
+{
+    int result = ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws);
+    if(result < 0){
+        perror("Error Getting Total Rows!\n");
+        exit(EXIT_FAILURE);
+    }
+
+    return ws.ws_row;
+}
+
 unsigned char * InitializeBuffer(long filesize)
 {
     unsigned char * buffer = malloc(filesize);
@@ -75,5 +88,41 @@ void FillByteRows(struct ByteRow * byteRows, long filesize)
         }
 
         byteRows[i] = byteRow;
+    }
+}
+
+void DrawScreen(struct ByteRow * byteRows, unsigned int * offsets, unsigned char * buffer, struct Cursor * cursor, long filesize)
+{
+    for (size_t i = 0; i < ceil(filesize / 16.0); i++)
+    {
+       printf("%08X ; ", offsets[i]);
+
+       for (size_t j = 0; j < byteRows[i].byteCount; j++)
+       {
+            if((byteRows[i].byteStart + j) == cursor->index)
+                printf("\033[30;43m%02X\033[0m ", buffer[byteRows[i].byteStart + j]);    
+            else
+                printf("%02X ", buffer[byteRows[i].byteStart + j]);
+       }
+
+       if(byteRows[i].byteCount < 16) //Partial Row
+       {
+            size_t remainingSpace = 16 - byteRows[i].byteCount;
+
+            for (size_t i = 0; i < remainingSpace; i++)
+            {
+                printf("   ");
+            }
+            
+       }
+
+       printf("; ");
+
+       for (size_t j = 0; j < byteRows[i].byteCount; j++)
+       {
+            printf("%c", buffer[byteRows[i].byteStart + j]);
+       }
+
+       printf("\r\n");
     }
 }

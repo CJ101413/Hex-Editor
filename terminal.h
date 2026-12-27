@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <termios.h>
 #include <unistd.h>
+#include <math.h>
 
 #define CTRL_KEY(k) (k & 0x1F)
 #define UP_ARROW 1
