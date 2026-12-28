@@ -4,9 +4,10 @@
 #include <math.h>
 #include <sys/ioctl.h>
 
-#include "cursor.h"
+#include "terminal.h"
 
 struct Editor{
+    size_t screenRow;
     size_t viewport;
     size_t viewportOffset;
 };
@@ -19,14 +20,6 @@ struct ByteRow{
 
 int GetTotalRows();
 
-unsigned char * InitializeBuffer(long filesize);
+void UpdateScreenRow(struct Editor * editor, int key);
 
-unsigned int * InitializeOffsets(long filesize);
-
-struct ByteRow * InitializeByteRows(long filesize);
-
-void FillOffsets(unsigned int * offsets, long filesize);
-
-void FillByteRows(struct ByteRow * byteRows, long filesize);
-
-void DrawScreen(struct ByteRow * byteRows, unsigned int * offsets, unsigned char * buffer, struct Cursor * cursor, long filesize);
+void UpdateViewPortOffset(struct Editor * editor, int key);

@@ -1,6 +1,5 @@
 #include "terminal.h"
 
-
 struct termios original;
 
 void enableRawMode(void)
@@ -74,11 +73,6 @@ int editorProcessKeyPress()
     }
 
     return -1;
-}
-
-void RefreshScreen()
-{
-    printf("\033[2J\033[3J\033[H");
 }
 
 void die(char * s)

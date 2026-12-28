@@ -1,6 +1,8 @@
 #include "editor.h"
 #include "terminal.h"
 #include "cursor.h"
+#include "init.h"
+#include "renderer.h"
 
 struct Editor editor;
 struct Cursor cursor = {0,0,0};
@@ -24,16 +26,13 @@ int main()
     unsigned char * buffer = InitializeBuffer(filesize);
     fread(buffer, sizeof(char), filesize, file);
 
-    unsigned int * offsets = InitializeOffsets(filesize);
-    FillOffsets(offsets, filesize);
-
-    struct ByteRow * byteRows = InitializeByteRows(filesize);
-    FillByteRows(byteRows, filesize);
+    unsigned int * offsets = FillOffsets(filesize);
+    struct ByteRow * byteRows = FillByteRows(filesize);
 
     while (1)
     {
         RefreshScreen();
-        DrawScreen(byteRows, offsets, buffer, &cursor, filesize);
+        DrawScreen(byteRows, &editor, offsets, buffer, &cursor, filesize);
 
         int key = editorProcessKeyPress();
 
@@ -41,9 +40,6 @@ int main()
             MoveCursor(&cursor, &editor, filesize, key);
         }
     }
-    
-
-    
 
     fclose(file);
     free(buffer);

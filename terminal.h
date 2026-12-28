@@ -18,6 +18,4 @@ char editorReadKey();
 
 int editorProcessKeyPress();
 
-void RefreshScreen();
-
 void die(char * s);
