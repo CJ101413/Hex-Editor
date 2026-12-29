@@ -4,7 +4,7 @@
 #include "init.h"
 #include "renderer.h"
 
-struct Editor editor;
+struct Editor editor = {0,0,0};
 struct Cursor cursor = {0,0,0};
 
 int main()
@@ -12,7 +12,7 @@ int main()
     enableRawMode();
 
     char * filepath = "/home/joshua/dev/Hex-Editor/test.txt";
-    FILE * file = fopen(filepath, "rb");
+    FILE * file = fopen(filepath, "rb+");
     if(file == NULL){
         perror("Error Opening File\n");
         return 1;
@@ -39,6 +39,9 @@ int main()
         if(key == UP_ARROW || DOWN_ARROW || RIGHT_ARROW || LEFT_ARROW){
             MoveCursor(&cursor, &editor, filesize, key);
         }
+        // else if(key == CTRL_KEY('S')){
+        //     fwrite(buffer, filesize, sizeof(char), file);
+        // }
     }
 
     fclose(file);

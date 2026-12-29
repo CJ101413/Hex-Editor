@@ -22,7 +22,7 @@ void UpdateScreenRow(struct Editor * editor, int key)
             editor->screenRow--;
         break;
     case DOWN_ARROW:
-        if(editor->screenRow < (editor->viewport - 1))
+        if(editor->screenRow != editor->viewport)
             editor->screenRow++;
         break;
     default:
@@ -30,16 +30,16 @@ void UpdateScreenRow(struct Editor * editor, int key)
     }
 }
 
-void UpdateViewPortOffset(struct Editor * editor, int key)
+void UpdateViewPortOffset(struct Editor * editor, long filesize, int key)
 {
        switch (key)
     {
     case UP_ARROW:
-        if(editor->screenRow == 0)
+        if(editor->screenRow == 0 && editor->viewportOffset != 0)
             editor->viewportOffset--;
         break;
     case DOWN_ARROW:
-        if(editor->screenRow == (editor->viewport - 1))
+        if(editor->screenRow == editor->viewport && editor->viewportOffset != (ceil(filesize / 16) - editor->viewport + 1))
             editor->viewportOffset++;
         break;
     default:

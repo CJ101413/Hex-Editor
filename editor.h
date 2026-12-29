@@ -22,4 +22,4 @@ int GetTotalRows();
 
 void UpdateScreenRow(struct Editor * editor, int key);
 
-void UpdateViewPortOffset(struct Editor * editor, int key);
+void UpdateViewPortOffset(struct Editor * editor, long filesize, int key);

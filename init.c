@@ -80,5 +80,10 @@ struct ByteRow * FillByteRows(long filesize)
         }
 
         byteRows[i] = byteRow;
+        printf("%zu\r\n", byteRow.byteCount);
+        printf("%zu\r\n", byteRows[i].byteCount);
+        fflush(stdout);
     }
+
+    return byteRows; // Spent 30 minutes debugging to realise I never returned a value.
 }

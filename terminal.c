@@ -67,8 +67,12 @@ int editorProcessKeyPress()
             else if(seq[0] == '[' && seq[1] == 'D'){
                 return LEFT_ARROW;
             }
+            else{
+                return - 1;
+            }
             break;
         default:
+            return c;
             break;
     }
 
