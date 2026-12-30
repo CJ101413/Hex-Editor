@@ -30,7 +30,7 @@ void DrawScreen(struct ByteRow * byteRows, struct Editor * editor, unsigned int 
 {
     size_t i = 0;
 
-    while(i < editor->viewport)
+    while(i < editor->viewport && i < ceil(filesize / 16.0))
     {
        printf("%08X ; ", offsets[i + editor->viewportOffset]);
 
