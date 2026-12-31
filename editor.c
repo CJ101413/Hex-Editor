@@ -32,7 +32,7 @@ void UpdateScreenRow(struct Editor * editor, int key)
 
 void UpdateViewPortOffset(struct Editor * editor, long filesize, int key)
 {
-       switch (key)
+    switch (key)
     {
     case UP_ARROW:
         if(editor->screenRow == 0 && editor->viewportOffset != 0)

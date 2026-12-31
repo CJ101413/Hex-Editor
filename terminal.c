@@ -49,8 +49,8 @@ int editorProcessKeyPress()
         case CTRL_KEY('q'):
             exit(0);
             break;
-        case CTRL_KEY('s'):
-            return CTRL_KEY('s');
+        case CTRL_KEY('S'):
+            return CTRL_KEY('S');
         case 0x1B:
             if(read(STDIN_FILENO, &seq[0], 1) != 1 || read(STDIN_FILENO, &seq[1], 1) != 1){
                 die("ESC read error");
@@ -68,15 +68,12 @@ int editorProcessKeyPress()
                 return LEFT_ARROW;
             }
             else{
-                return - 1;
+                return - 1;                
             }
             break;
         default:
             return c;
-            break;
     }
-
-    return -1;
 }
 
 void die(char * s)

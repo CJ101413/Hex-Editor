@@ -25,6 +25,7 @@ int main()
 
     unsigned char * buffer = InitializeBuffer(filesize);
     fread(buffer, sizeof(char), filesize, file);
+    rewind(file);
 
     unsigned int * offsets = FillOffsets(filesize);
     struct ByteRow * byteRows = FillByteRows(filesize);
@@ -36,12 +37,19 @@ int main()
 
         int key = editorProcessKeyPress();
 
-        if(key == UP_ARROW || DOWN_ARROW || RIGHT_ARROW || LEFT_ARROW){
+        if(key == UP_ARROW || key == DOWN_ARROW || key == RIGHT_ARROW || key == LEFT_ARROW){
             MoveCursor(&cursor, &editor, filesize, key);
         }
-        // else if(key == CTRL_KEY('S')){
-        //     fwrite(buffer, filesize, sizeof(char), file);
-        // }
+        else if(key == CTRL_KEY('S')){
+            fwrite(buffer, filesize, sizeof(char), file);
+            rewind(file);
+        }
+        else if(key == -1 || key == NULL){
+            continue;
+        }
+        else{
+            buffer[cursor.index] = key;
+        }
     }
 
     fclose(file);
