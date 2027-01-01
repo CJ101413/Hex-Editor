@@ -1,3 +1,6 @@
+#include <errno.h>
+#include <string.h>
+
 #include "editor.h"
 #include "terminal.h"
 #include "cursor.h"
@@ -7,20 +10,32 @@
 struct Editor editor = {0,0,0};
 struct Cursor cursor = {0,0,0};
 
-int main()
+void CheckFile(FILE * file)
 {
-    enableRawMode();
-
-    char * filepath = "/home/joshua/dev/Hex-Editor/test.txt";
-    FILE * file = fopen(filepath, "rb+");
-    if(file == NULL){
-        perror("Error Opening File\n");
-        return 1;
+    if(file == NULL)
+    {   
+        fprintf(stderr, "Error %d: %s\r\n", errno, strerror(errno));
+        exit(EXIT_FAILURE);
     }
+}
+
+int main(int argc, char * argv[])
+{
+    if(argc != 2){
+        fprintf(stderr, "Invalid arguments!\n");
+        exit(EXIT_FAILURE);
+    }
+
+    char * filepath = argv[1];
+    FILE * file = fopen(filepath, "rb+");
+
+    CheckFile(file);
+
     fseek(file, 0, SEEK_END);
     long filesize = ftell(file);
     rewind(file);
 
+    enableRawMode();
     editor.viewport = GetTotalRows();
 
     unsigned char * buffer = InitializeBuffer(filesize);
