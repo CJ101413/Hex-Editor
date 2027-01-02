@@ -7,7 +7,7 @@
 #include "init.h"
 #include "renderer.h"
 
-struct Editor editor = {0,0,0};
+struct Editor editor = {false,0,0,0};
 struct Cursor cursor = {0,0,0};
 
 void CheckFile(FILE * file)
@@ -16,6 +16,25 @@ void CheckFile(FILE * file)
     {   
         fprintf(stderr, "Error %d: %s\r\n", errno, strerror(errno));
         exit(EXIT_FAILURE);
+    }
+}
+
+void PrintStatus(char * msg, int viewport)
+{
+    printf("\x1b[%d;%dH", viewport, 0);
+    printf("\x1b[%d;1H\x1b[107;30m %s! \x1b[K\x1b[0m", viewport, msg);
+    fflush(stdout);
+}
+
+void CheckStatus(int viewport, struct Editor * editor)
+{
+    if(editor->isDirty == true)
+    {
+        PrintStatus("Progress Unsaved!", viewport);
+    }
+    else
+    {
+        PrintStatus("Progress Saved.", viewport);
     }
 }
 
@@ -36,7 +55,7 @@ int main(int argc, char * argv[])
     rewind(file);
 
     enableRawMode();
-    editor.viewport = GetTotalRows();
+    editor.viewport = GetTotalRows() - 1; //for status bar
 
     unsigned char * buffer = InitializeBuffer(filesize);
     fread(buffer, sizeof(char), filesize, file);
@@ -49,6 +68,7 @@ int main(int argc, char * argv[])
     {
         RefreshScreen();
         DrawScreen(byteRows, &editor, offsets, buffer, &cursor, filesize);
+        CheckStatus(editor.viewport + 1, &editor);
 
         int key = editorProcessKeyPress();
 
@@ -58,14 +78,16 @@ int main(int argc, char * argv[])
         else if(key == CTRL_KEY('S')){
             fwrite(buffer, filesize, sizeof(char), file);
             rewind(file);
+            editor.isDirty = false;
         }
         else if(key == -1 || key == NULL){
             continue;
         }
         else{
             buffer[cursor.index] = key;
+            editor.isDirty = true;
         }
-    }
+}
 
     fclose(file);
     free(buffer);

@@ -39,7 +39,7 @@ void UpdateViewPortOffset(struct Editor * editor, long filesize, int key)
             editor->viewportOffset--;
         break;
     case DOWN_ARROW:
-        if(editor->screenRow == editor->viewport && editor->viewportOffset != (ceil(filesize / 16.0) - editor->viewport + 1) && editor->viewport < ceil(filesize / 16.0))
+        if(editor->screenRow == editor->viewport && editor->viewportOffset != (ceil(filesize / 16.0) - editor->viewport) && editor->viewport < ceil(filesize / 16.0))
             editor->viewportOffset++;
         break;
     default:
